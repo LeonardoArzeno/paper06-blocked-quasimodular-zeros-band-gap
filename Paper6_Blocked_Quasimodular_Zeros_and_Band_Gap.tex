@@ -1,0 +1,255 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathrsfs}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage[margin=2.3cm]{geometry}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{\textbf{Primorial-Blocked Quasimodular Zeros, Asymptotic Phase Horizons, and an Unconditional Band Gap for the Prime Detector $r(p+2)$ via Wu's Double Sieve}}
+
+\author{Leonardo Arzeno\thanks{ORCID: \texttt{0009-0006-0536-4673}. Lean 4 formalization (\texttt{TransicaoFaseBloqueio.lean}, 0 \texttt{sorry}) and reproducibility scripts accompany this preprint.}}
+
+\date{December 1, 2026 (revised December 2, 2026)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We investigate the interplay between the quasimodular prime detector $R(\tau) = \sum_{n \ge 1} r(n) q^n = 30 H_6 \in \widetilde{M}_{\le 6}(\mathrm{SL}_2(\mathbb{Z}))$, where $r(n) = 5[(n^2 - n + 1)\sigma_1(n) - \sigma_3(n)]$, and progressive primorial sieve restrictions. Our main contributions are fourfold:
+\begin{enumerate}
+  \item \emph{Weight decomposition and master curve:} We prove the exact integer-line decomposition $R = R_6 + R_4 + R_2 + \frac{11}{48}$ ($R_6 \leftrightarrow 5n^2\sigma_1$, $R_4 \leftrightarrow -5(n\sigma_1+\sigma_3)$, $R_2 \leftrightarrow 5\sigma_1$). Pulling all finite zeros of $R(\tau)$ back to the fundamental domain $\mathcal{F}$ via $\mathrm{SL}_2(\mathbb{Z})$ collapses them (numerically, on 518 zeros) onto a single smooth analytic curve $z_{\mathcal{F}}(d/c)$ governed by $R_6$. The mechanism is the transformation law of $E_2$, which underlies the one-zero-per-Ford-circle theorem for $E_2$ of Imamo\={g}lu--Jermann--T\'oth~\cite{IJT2014} and the critical-point theory of van Ittersum--Ringeling~\cite{vIR2024}; here it is applied to $R$. This yields an $O(1/y)$ zero-finding algorithm ($>340\times$ faster than 2D grid scanning at $y = 5\times 10^{-4}$). Returning the subtracted logarithmic derivative $(R'/R - R_6'/R_6)/(2\pi i)$ to $\mathbb{Z}$ produces height-dependent periodic combs $\bmod c$ rather than isolating twin primes.
+  \item \emph{Phase horizon of primorial-blocked worlds:} For the rough-number restriction $R_{\mathrm{bloq}, P_k}(\tau) = \sum_{\gcd(n, P_k)=1} r(n) q^n$ ($P_k = \prod_{j=1}^k p_j$), we prove in Lean 4 that $r(pq) = 5(p+q)(p^2-1)(q^2-1) > 2 r(p^2)$ for all primes $p < q$, with exact rational ratio tending to $2^+$ for bounded gaps $g_{k+1} = p_{k+2} - p_{k+1}$. Consequently, blocking opens a zero-free desert in $|q| < r_k$ bounded by a crystalline polygon of $\Delta_k = p_{k+1} g_{k+1}$ zeros at height $y_{\mathrm{ring}}(P_k) \sim \frac{\ln 2}{2\pi p_{k+1} g_{k+1}}$, so that $\limsup 2\pi p_{k+1} y_{\mathrm{ring}}(P_k) = (\ln 2)/H_1$ (a reformulation of the definition of $H_1$, carrying no information on gaps beyond $H_1$ itself), while hyperbolic spacing rigidity drops from $d_1/d_2 = 0.831$ ($P=1$) to $0.611$ ($P=210$, GUE-like) and the boundary spectrum is multifractal ($\tau(p) = 4p - 1$ for $p \ge 2$).
+  \item \emph{Exact Lean 4 verification and LP optimality of Li--Liu's weighted sieve:} We formalize the full combinatorial inequality of Li--Liu's Proposition~4.7 (\texttt{arXiv:2606.05224}) in Lean 4 without \texttt{sorry}, isolating the minimal geometric hypotheses, and find via linear programming (floating-point solver) over 430 signatures and 76 operators that the 3-cut integer vertex is globally optimal in the level-$4/7$ linear sieve family.
+  \item \emph{Unconditional refinement to Proposition $(1 - 1.738)$ and band gap in $r(p+2)$:} Coupling Wu's double sieve (2004, Table~2 and Proposition~2 for $Q = x^{4/7-\varepsilon}$) with optimal pointwise $\theta_{\max}$ from Lemma~3.4 and rational cuts $(\alpha,\beta,\gamma) = (\frac{21}{250}, \frac{27}{200}, \frac{287}{1000})$, we improve Li--Liu's unconditional Proposition $(1 - 1.75)$ to \textbf{Proposition $(1 - 1.738)$} ($\pi_{1,1.738}(x) > 0.0033\, C x / \log^2 x$; $+64.5\%$ margin gain at $a = 1.75$). The certificate is a double-precision evaluation on two meshes (margin $0.01334$ against an inter-mesh discrepancy of $10^{-4}$), not interval arithmetic, and it uses the bounds of Wu's Table~2 as transcribed; both points are stated in Remark~\ref{rem:rigor}. Combined with our Lean-verified bound $3 p\, r(pq) > 10 (pq)^3$, this establishes an unconditional band gap: for $\gg x/\log^2 x$ primes $p \le x$, either $r(p+2) = 0$ (twin prime) or $r(p+2) > \frac{10}{3}(p+2)^{2.5753}$, strictly above the universal composite floor $5 n^{5/2}$.
+\end{enumerate}
+\end{abstract}
+
+\section{Introduction and Main Results}
+
+Following the quasimodular characterization of primes by Craig, van Ittersum, and Ono~\cite{CIO2024}, in~\cite{Arzeno2026P2} we identified the closed quasimodular representation
+\begin{equation}\label{eq:R_closed}
+  R(\tau) = \sum_{n=1}^{\infty} r(n) q^n = \frac{1}{48}\!\left[-\frac{5}{36}(E_2^3 - 3 E_2 E_4 + 2 E_6) + \frac{5}{6}(E_2^2 - E_4) - 10 E_2 - E_4 + 11\right],
+\end{equation}
+where $q = e^{2\pi i \tau}$ ($\tau = x + iy \in \mathbb{H}$) and
+\begin{equation}\label{eq:r_def}
+  r(n) = 5\big[(n^2 - n + 1)\sigma_1(n) - \sigma_3(n)\big],
+\end{equation}
+which satisfies $r(p) = 0$ for every prime $p$ and $r(n) \ge 5\sqrt{n}(n-1)^2$ for every composite $n \ge 4$ (equality at $n = p^2$; generalized to the full family $c_{k,\ell}$ in~\cite{Arzeno2026P5}).
+
+In parallel, Li and Liu~\cite{LiLiu2026} recently bridged Chen's theorem ($p + 2 = P_2$) and the Twin Prime Conjecture ($p + 2 = q$) via \emph{Proposition $(1 - a)$}: for $1 \le a \le 2$, there exist infinitely many primes $p$ such that
+\begin{equation}\label{eq:prop1a}
+  p + 2 = r q, \qquad r \le q^{a-1},
+\end{equation}
+where $r = 1$ or $r$ is prime and $q$ is prime. They proved Proposition $(1 - 1.75)$ unconditionally (with margin $+0.14488\, Cx/\log^2 x$ for $4\pi_{1,1.75}(x)$) and Proposition $(1 - 1.4)$ under the Elliott--Halberstam conjecture. Li and Liu also note that the exponent $1.75$ can be improved, and on the Goldbach side they obtain $1.894$ in place of $1.9$ with more elaborate parameters and Wu's double sieve~\cite{Wu2008}. Our use of the double sieve on the twin-prime side (Section~\ref{sec:wu}) is the analogous step; we have not found it in print.
+
+The purpose of this paper is to connect these two lines of investigation---the hyperbolic/quasimodular geometry of primorial-filtered $R(\tau)$ and the weighted sieve refinement of Proposition $(1 - a)$---both conceptually and quantitatively, backing every algebraic and combinatorial identity with a sorry-free Lean~4 formalization (\texttt{TransicaoFaseBloqueio.lean}, Mathlib \texttt{v4.32.2}, standard axioms only).
+
+\begin{theorem}[Algebraic identities and band-gap floor; Lean~4 verified]\label{thm:lean_core}
+For $r(n)$ as in~\eqref{eq:r_def}:
+\begin{enumerate}
+  \item \emph{(Weight decomposition)} Setting $R_6(n) = 5n^2\sigma_1(n)$, $R_4(n) = -5(n\sigma_1(n)+\sigma_3(n))$, and $R_2(n) = 5\sigma_1(n)$, we have $r(n) = R_6(n) + R_4(n) + R_2(n)$ for all $n \ge 1$, and $R_6(p) + R_4(p) + R_2(p) = 0$ for every prime $p$.
+  \item \emph{(Factored semiprime formula and phase-transition ratio)} For any distinct primes $p \neq q$,
+  \begin{equation}\label{eq:r_semiprime}
+    r(pq) = 5(p + q)(p^2 - 1)(q^2 - 1),
+  \end{equation}
+  and whenever $p < q$,
+  \begin{equation}\label{eq:ratio_gt2}
+    r(pq) > 2\, r(p^2), \qquad \frac{r(pq)}{r(p^2)} = \frac{(p+q)(q^2-1)}{p(p^2-1)}.
+  \end{equation}
+  \item \emph{(Unbalanced semiprime band-gap inequality)} For all primes $p < q$,
+  \begin{equation}\label{eq:band_gap_alg}
+    3\, p\, r(pq) > 10\, (pq)^3, \qquad \text{i.e., } r(n) > \frac{10}{3}\frac{n^3}{p}.
+  \end{equation}
+  \item \emph{(Cubic primorial cutoff)} If $n \le X$ and every prime divisor $p \mid n$ satisfies $p^3 > X$, then $n$ admits no factorization $n = abc$ with $a,b,c \ge 2$ (hence $\Omega(n) \le 2$).
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Unconditional Proposition $(1 - 1.738)$ and band gap for $r(p+2)$; numerically certified]\label{thm:1738}
+Granted the floating-point certificate of Section~\ref{sec:wu} and the transcribed bounds of Wu's Table~2 (Remark~\ref{rem:rigor}), Proposition $(1 - 1.738)$ holds unconditionally: for all sufficiently large $x$,
+\begin{equation}
+  \pi_{1,1.738}(x) > 0.0033\, C\,\frac{x}{\log^2 x}, \qquad C = 2\prod_{p>2}\!\left(1 - \frac{1}{(p-1)^2}\right).
+\end{equation}
+Consequently, for $\gg x/\log^2 x$ primes $p \le x$, the quasimodular prime detector $r(p+2)$ satisfies the dichotomous band gap
+\begin{equation}\label{eq:dichotomy}
+  r(p+2) = 0 \qquad \text{or} \qquad r(p+2) > \frac{10}{3}\,(p+2)^{2.57537},
+\end{equation}
+strictly separating survivors from the universal balanced-semiprime floor $5\sqrt{n}(n-1)^2 \sim 5 n^{2.5}$ of~\cite{Arzeno2026P2}.
+\end{theorem}
+
+\section{Weight Decomposition, Master Curve \texorpdfstring{$z_{\mathcal{F}}(d/c)$}{z\_F(d/c)}, and Return to \texorpdfstring{$\mathbb{Z}$}{Z}}
+
+\subsection{Opposite hierarchies in \texorpdfstring{$\mathbb{Z}$}{Z} and in \texorpdfstring{$\mathbb{H}$}{H}}
+Writing $D = \frac{1}{2\pi i}\frac{d}{d\tau}$ and using Ramanujan's differential identities $D E_2 = (E_2^2 - E_4)/12$, $D E_4 = (E_2 E_4 - E_6)/3$, $D E_6 = (E_2 E_6 - E_4^2)/2$, the four homogeneous weight pieces of~\eqref{eq:R_closed} have exact $q$-expansions:
+\begin{align*}
+  R_6(\tau) &:= -\frac{5}{1728}(E_2^3 - 3E_2 E_4 + 2E_6) = 5\sum_{n\ge 1} n^2 \sigma_1(n) q^n, \\
+  R_4(\tau) &:= \frac{5}{288}(E_2^2 - E_4) - \frac{1}{48} E_4 = -\frac{1}{48} - 5\sum_{n\ge 1}\big(n\sigma_1(n) + \sigma_3(n)\big) q^n, \\
+  R_2(\tau) &:= -\frac{5}{24} E_2 = -\frac{5}{24} + 5\sum_{n\ge 1}\sigma_1(n) q^n, \qquad R_0 := \frac{11}{48}.
+\end{align*}
+On the integer line $\mathbb{Z}$, $R_6(n) \sim 5n^3$ and $R_4(n) \sim -5n^3$ have the \emph{same} leading order and cancel exactly at every prime $p$ (Theorem~\ref{thm:lean_core}(1)). By contrast, under $\tau = \gamma(z) = \frac{az+b}{cz+d}$ with $\gamma \in \mathrm{SL}_2(\mathbb{Z})$ and $z \in \mathcal{F} = \{|\operatorname{Re} z| \le \frac{1}{2},\, |z| \ge 1\}$, the modular weights separate by powers of $(cz+d) \sim y^{-1/2}$:
+\[
+  R(\gamma z) = (cz+d)^6 \cdot \frac{-5}{1728}\Big[\widehat{E}_2(z, t)^3 - 3\widehat{E}_2(z, t) E_4(z) + 2 E_6(z)\Big] + O\big(|cz+d|^4\big),
+\]
+where $\widehat{E}_2(z, t) := E_2(z) + \frac{6}{\pi i (z + t)}$ depends asymptotically \emph{only} on the real ratio $t = d/c$.
+
+\subsection{Collapse onto the master curve and \texorpdfstring{$O(1/y)$}{O(1/y)} zero finding}
+The dependence on $t = d/c$ alone comes from the transformation law $(cz+d)^{-2}E_2(\gamma z) = E_2(z) + \frac{6c}{\pi i (cz+d)}$. For $E_2$ itself this law gives exactly one zero in each Ford circle, with explicit location (Imamo\={g}lu--Jermann--T\'oth~\cite{IJT2014}). Van Ittersum--Ringeling~\cite{vIR2024} use the same structure to count critical points of modular forms in each translate $\gamma\mathcal{F}$. We apply it to the mixed-weight form $R$; we did not check whether their results cover mixed weight verbatim. Pulling 518 exact zeros $\tau_j$ of $R(\tau)$ ($c \ge 5$) back to $\mathcal{F}$ via $z_{\mathcal{F}}(\tau_j) = \gamma_j^{-1}(\tau_j)$ confirms the theoretical collapse: prime and composite denominators with matching $d/c$ coincide to $O(1/c^2)$ (e.g., $c = 15$, $d/c = -1.5333 \mapsto z_{\mathcal{F}} = -0.36046 + 1.04072i$ versus $c = 17$, $d/c = -1.5294 \mapsto z_{\mathcal{F}} = -0.36050 + 1.03999i$, difference $7.3\times 10^{-4}$).
+
+Computationally, combining $\mathrm{SL}_2(\mathbb{Z})$ reduction to $\mathcal{F}$ (where $|q_z| \le e^{-\pi\sqrt{3}} \approx 0.0043$, so 10 terms of $E_2, E_4, E_6$ yield 16-digit accuracy for $R$ and $R'$ via Ramanujan's identities) with Sierpi\'nski warm-starts $\gamma(z_{\mathrm{seed}})$ reduces the cost of locating all zeros above height $y$ from $O(1/y^2)$ to $O(1/y)$: in our benchmark (\texttt{teste\_warmstart\_sierpinski.py}), 668 exact zeros down to $y = 5\times 10^{-4}$ are found in $0.88\,\text{s}$ ($>340\times$ faster than an equivalent 2D FFT grid).
+
+\subsection{Returning coprime-subtracted zeros to \texorpdfstring{$\mathbb{Z}$}{Z}}
+To test whether subtracting the dominant coprime weight-$6$ zeros from those of $R(\tau)$ leaves twins and pseudotwins on $\mathbb{Z}$, we evaluated the inverse Fourier coefficients
+\[
+  c_{-n}(y) = \int_0^1 \frac{1}{2\pi i}\!\left(\frac{R'(x+iy)}{R(x+iy)} - \frac{R_6'(x+iy)}{R_6(x+iy)}\right) e^{2\pi i n x}\,dx
+\]
+across nine heights $y \in [0.005, 0.040]$ (\texttt{teste\_reta\_inteira\_filtrada.py}). At the isolated height $y = 0.010$, a cusp near $x_* \approx 5/12$ creates a temporary period-12 comb lighting up $6k \pm 1$ (ratio $1.53\times$ over multiples of $2$ or $3$). However, shifting $y$ slightly immediately replaces this with period-$7$ ($y=0.030$, ratio $0.88$), period-$5$ ($y=0.015$, ratio $1.04$), or period-$8$ ($y=0.008$ and $0.005$, ratio $1.00$) combs, because $\tau_m - \tilde{\tau}_m = O(1/c^2)$ preserves the underlying cusp frequency $a/c$.
+
+\section{Primorial-Blocked Worlds, Phase Horizons, and Fractal Structure}
+
+\subsection{Three-layer geometry and exact phase-horizon scaling}
+For any primorial $P_k = \prod_{j=1}^k p_j$, define the $p_k$-rough restriction
+\[
+  R_{\mathrm{bloq}, P_k}(\tau) := \sum_{\substack{n \ge 1 \\ \gcd(n, P_k)=1}} r(n) q^n = r(n_1) q^{n_1} + r(n_2) q^{n_2} + \cdots,
+\]
+where the first two nonzero rough composites are $n_1 = p_{k+1}^2$ and $n_2 = p_{k+1} p_{k+2}$, with exponent gap $\Delta_k = n_2 - n_1 = p_{k+1} g_{k+1}$ ($g_{k+1} = p_{k+2} - p_{k+1}$). Balancing the two leading terms gives the phase-horizon height
+\begin{equation}\label{eq:y_ring}
+  y_{\mathrm{ring}}(P_k) := \frac{1}{2\pi\,\Delta_k}\ln\!\left(\frac{r(p_{k+1} p_{k+2})}{r(p_{k+1}^2)}\right) \;\sim\; \frac{\ln 2}{2\pi\, p_{k+1}\, g_{k+1}} \qquad (g_{k+1} = o(p_{k+1})),
+\end{equation}
+where the asymptotic constant $\ln 2$ follows rigorously from Theorem~\ref{thm:lean_core}(2). In particular,
+\[
+  \limsup_{k \to \infty}\Big(2\pi\, p_{k+1}\, y_{\mathrm{ring}}(P_k)\Big) = \frac{\ln 2}{H_1}, \qquad H_1 := \liminf_{k \to \infty}(p_{k+2} - p_{k+1}),
+\]
+so persistence of the phase horizon at scale $1/p_{k+1}$ is equivalent to bounded prime gaps ($H_1 \le 246$ by Polymath8b~\cite{Polymath8b}), while attaining the upper limit $(\ln 2)/2$ is equivalent to the Twin Prime Conjecture ($H_1 = 2$). This is a reformulation: the left-hand side is $\limsup_k \ln(r(n_2)/r(n_1))/g_{k+1} = \limsup_k (\ln 2 + O(g_{k+1}/p_{k+1}))/g_{k+1}$, so it carries exactly the information in $H_1$ and no more.
+
+\begin{table}[ht]
+\centering
+\caption{Measured geometry of zeros of $R_{\mathrm{bloq}, P}(\tau)$ across five primorial levels (\texttt{gibi34.py}). Here $S(\Delta) = |\frac{1}{M}\sum_{\text{ring}} e^{2\pi i \Delta x_m}|^2$ measures crystallinity of the leading ring and $d_1/d_2$ is the global nearest-to-second-nearest hyperbolic spacing ratio.}
+\label{tab:blocked}
+\begin{tabular}{rrrrrrrr}
+\toprule
+$P$ & $n_1 = p_a^2$ & $n_2 = p_a p_b$ & $\Delta$ & $y_{\mathrm{ring}}$ (eq.~\eqref{eq:y_ring}) & $y_{\max}$ (Newton) & Ring $S(\Delta)$ & Global $d_1/d_2$ \\
+\midrule
+$1$   & $4$   & $6$   & $2$  & $0.1510$ & $0.1286$ & ---      & $0.831$ \\
+$2$   & $9$   & $15$  & $6$  & $0.0552$ & $0.0483$ & $0.9750$ & $0.762$ \\
+$6$   & $25$  & $35$  & $10$ & $0.0250$ & $0.0274$ & $0.9957$ & $0.720$ \\
+$30$  & $49$  & $77$  & $28$ & $0.0106$ & $0.0117$ & $0.8798$ & $0.670$ \\
+$210$ & $121$ & $143$ & $22$ & $0.0081$ & $0.0097$ & $0.9856$ & $0.611$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:blocked} and Figures~\ref{fig:4k_H}--\ref{fig:4k_D} exhibit three clear regimes: (i) an empty desert above $y_{\mathrm{ring}}$ as $p_a^2$ zeros are absorbed at $i\infty$; (ii) a nearly regular $\Delta$-gon of zeros on the circle $|q| = e^{-2\pi y_{\mathrm{ring}}}$ ($S(10) = 0.9957$ for $P=6$, $S(22) = 0.9856$ for $P=210$); and (iii) a submerged layer governed by $\Gamma_0(P^2)$ whose global hyperbolic spacing ratio drops monotonically from $d_1/d_2 = 0.831$ (quasi-crystalline $\mathrm{SL}_2(\mathbb{Z})$) toward $0.611$ (GUE $\approx 0.603$).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.96\textwidth]{../gibi_da_prova/mundo_bloqueado_4k_H.png}
+\caption{Domain coloring of $R_{\mathrm{bloq}, P}(\tau)/q^{n_1}$ in $\mathbb{H}$ for $P = 1, 6, 30, 210$ with exact Newton zeros (white dots) and predicted phase horizons $y_{\mathrm{ring}}$ (dashed lines).}
+\label{fig:4k_H}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.96\textwidth]{../gibi_da_prova/mundo_bloqueado_4k_disco.png}
+\caption{Same four primorial-blocked worlds mapped to the unit disk $|q| < 1$ after dividing out $q^{p_a^2}$, showing the central zero-free desert surrounded by crystalline polygons of $10$, $28$, and $22$ zeros.}
+\label{fig:4k_D}
+\end{figure}
+
+\subsection{Boundary fractal diagnostics and hybrid rough-number blockers}
+Evaluating the radial partition functions $Z_p(y) = \int_0^1 |R_{\mathrm{bloq}, P}(x+iy)|^p\,dx \sim y^{-\tau(p)}$ on $y \in [0.0015, 0.006]$ (\texttt{teste\_ferramentas\_fractais.py}) gives for $P = 1$ the nonlinear multifractal spectrum $\tau(0.5) = 1.54$, $\tau(1) = 3.21$, $\tau(2) = 7.06$, $\tau(3) = 11.07$, $\tau(4) = 15.10$, confirming $\tau(p) = 4p - 1$ ($\alpha_{\max} = 4$, $f(4) = 0$) at cusp-dominated moments $p \ge 2$ versus $\tau(0.5) > 1$ at typical boundary angles. For Cantor-dust restrictions $E_A \subset S^1$ of continued fractions, Chebyshev discretization of the Ruelle transfer operator $\mathcal{L}_s$ recovers $\delta(\{1..5\}) = 0.8368294$ (above $5/6$; dimensions of this kind drive the Zaremba program of Bourgain--Kontorovich~\cite{BK2014}) with spectral gap $1 - |\lambda_1| = 0.7174$, and sampling the Patterson--Sullivan measure $\mu_\delta$ exhibits Fourier decay $|\widehat{\mu}_\delta(n)| \sim n^{-0.444}$ (numerical fit; compare the Fourier-dimension results of Bourgain--Dyatlov~\cite{BD2017}).
+
+Finally, for practical generation of $z$-rough twin candidates $k\cdot 10^N \pm 1$, separating short-orbit primes ($\operatorname{ord}_q(10) \mid 60$: $q \in \{3,7,11,13,31,37,41,61,101\}$) blocked via $N \bmod 60$ from long-orbit shield primes ($q \mid k$: Theorem~\ref{thm:lean_core} / \texttt{escudo\_cabeca\_bloqueia}) achieves guaranteed $31$-roughness (plus blocking of $37, 41, 101$) with $k = 3\cdot 17\cdot 19\cdot 23\cdot 29 = 646\,323$ across $32/60$ residue classes of $N \bmod 60$---a $31\,031\times$ smaller multiplier than the raw primorial ($2.006\times 10^{10}$) with density gain $10.96\times$.
+
+\section{Lean 4 Combinatorial Verification and Proof of \texorpdfstring{Theorem~\ref{thm:1738}}{Theorem 1.2}}
+
+\subsection{Lean 4 proof and LP global optimality of Li--Liu's Proposition 4.7}
+Let $1.5 < a < 2$, $\tau = \frac{a-1}{a} - \varepsilon$, and $\frac{1}{18} < \alpha < \beta < \frac{1-3\beta}{3} < \gamma < \frac{1}{3} < \tau$. Partitioning primes $\ge x^\alpha$ into six intervals $I_1 = [x^\alpha, x^\beta)$, $I_2 = [x^\beta, x^\gamma)$, $I_3 = [x^\gamma, x^{1/3})$, $I_4 = [x^{1/3}, x^\tau)$, $I_5 = [x^\tau, x^{1/2}]$, and $I_6 = (x^{1/2}, x]$, every squarefree integer $n \in \mathscr{A} = \{p+2 : \varepsilon x < p \le x\}$ with $p(n) \ge x^\alpha$ has a signature $(k_1,\dots,k_6) \in \mathbb{N}^6$ satisfying:
+\begin{equation}\label{eq:geom_hyps}
+  \sum_{i=1}^6 k_i \ge 1, \qquad k_4 + k_5 + k_6 \le 2, \qquad k_6 \le 1, \qquad (k_4 + k_5 + k_6 = 2 \Rightarrow k_2 = 0 \lor k_3 = 0),
+\end{equation}
+where the last condition follows from $\beta + \gamma > \frac{1}{3}$ (since $\beta < \frac{1-3\beta}{3} < \gamma \Rightarrow \beta + \gamma > \frac{1}{3}$). In \texttt{TransicaoFaseBloqueio.lean} (\texttt{desigualdade\_li\_liu\_prop47}), we prove without \texttt{sorry} that for \emph{all} tuples satisfying~\eqref{eq:geom_hyps}, the combinatorial weight of
+\begin{equation}\label{eq:prop47}
+  4\pi_{1,a}(x) \ge 3T_1 + T_2 - 4T_3 - T_4 - T_5 + T_6 + T_7 - 2T_8 - T_9 - T_{10} - T_{11} - T_{12} + O(x^{1-\alpha})
+\end{equation}
+is $\le 4$ on good signatures (primes or $rq$ with $r < x^\tau$) and $\le 0$ on all bad signatures.
+
+Furthermore, formulating the choice of real weights over all 193 feasible 3-cut signatures (and over an enlarged 4-cut polytope of 430 signatures and 76 valid operators using Lemmas~3.2, 3.4, and 3.6 of~\cite{LiLiu2026}; \texttt{teste\_lp\_li\_liu.py}, \texttt{teste\_lp\_4cortes\_li\_liu.py}) as a linear program, solved in floating point with \texttt{HiGHS}, indicates that the integer vector $(3,1,-4,-1,-1,1,1,-2,-1,-1,-1,-1)/4$ is already the unique global optimum of this linear-sieve family at level $Q = x^{4/7}$: activating an extra pair operator $P_{03}$ would force $2\beta + \frac{1}{3} \le \frac{4}{7}$ ($\beta \le \frac{5}{42} \approx 0.119$), losing more in $T_2$ and $T_6$ than is gained.
+
+\subsection{Coupling Wu's double sieve (2004) and rational parameter optimization}\label{sec:wu}
+To strictly improve~\eqref{eq:prop47} without altering any distribution hypothesis, we combine three refinements:
+\begin{enumerate}
+  \item \emph{Wu's double sieve on $\mathscr{A} = \{p+2\}$ at level $Q = x^{4/7-\varepsilon}$:} By Wu~\cite[Sections~3 and~8, Table~2 and Proposition~2]{Wu2004}, for any $\delta \in \mathcal{U}_k(x)$ with level $Q = x^{4/7-\varepsilon}$, the classical linear sieve functions $f(s)$ and $F(s)$ are sharpened to
+  \[
+    f_{\mathrm{Wu}}(s) = f(s) + \frac{2e^\gamma}{s} h(s), \qquad F_{\mathrm{Wu}}(s) = F(s) - \frac{2e^\gamma}{s} H(s),
+  \]
+  where $H(s)$ is bounded below by the decreasing step function of~\cite[Table~2]{Wu2004} ($H(2.1) \ge 0.0287118$, $H(2.2) \ge 0.0203997$, \dots, $H(2.9) \ge 0.0010878$) and propagated strictly conservatively via right-endpoint Riemann sums for Proposition~2 ($h(s) \ge \int_{s-1}^{10} \frac{H(t)}{t}\,dt$, $H(s) \ge \int_{s-1}^{10} \frac{h(t)}{t}\,dt$). We apply $f_{\mathrm{Wu}}, F_{\mathrm{Wu}}$ \emph{exclusively} to the terms directly satisfying~\cite[Section~8]{Wu2004}: $T_1, T_2$ ($k=0$), $T_4$ and $T_5$ restricted to $u \le 2/7$ ($k=1$), and $T_6, T_7$ ($k=2$, valid whenever $2\beta + \gamma \le 4/7$). We conservatively leave $T_4$ on $u > 2/7$ and all switching terms $T_3, T_8,\dots,T_{12}$ untouched.
+  \item \emph{Pointwise optimal factor selection in Lemma~3.4:} In $T_8, T_9, T_{10}$, each $b = p_1 p_2 p_3$ has three prime factors $\ge x^\alpha$, so Lemma~3.4 of~\cite{LiLiu2026} applies with $\theta_{\max}(u,v) = \max\{\theta(u), \theta(v), \theta(1-u-v)\}$ pointwise (verified to match single-prime factor hypotheses exactly).
+  \item \emph{Exact $t_7$ and rational cuts:} Evaluating the full $s > 4$ tail of $f$ in $t_7$ (noting that~\cite{LiLiu2026} truncated $t_7$ at $1.90760$ versus exact $1.91746$) and setting the exact rational cuts
+  \[
+    \alpha = \frac{21}{250} = 0.084, \qquad \beta = \frac{27}{200} = 0.135, \qquad \gamma = \frac{287}{1000} = 0.287,
+  \]
+  which satisfy $\frac{1}{18} < \alpha < \beta < \frac{1-3\beta}{3} = 0.19833 < \gamma < \frac{1}{3}$, $\beta + \gamma = 0.422 > \frac{1}{3}$, and $2\beta + \gamma = 0.557 < \frac{4}{7} \approx 0.57143$.
+\end{enumerate}
+
+\begin{table}[ht]
+\centering
+\caption{Dual-resolution numerical verification (\texttt{certifica\_paper6.py}) of all 12 terms in~\eqref{eq:prop47} at $(\alpha,\beta,\gamma) = (0.084, 0.135, 0.287)$ and $a = 1.738$ ($\tau = 0.424626$). Mesh~1: ODE step $4\times 10^{-4}$, $n_2 = 52$, $n_4 = 18$; Mesh~2: ODE step $1.5\times 10^{-4}$, $n_2 = 84$, $n_4 = 26$.}
+\label{tab:12terms}
+\begin{tabular}{lrrr|lrrr}
+\toprule
+Term & Mesh 1 & Mesh 2 & $|\Delta|$ & Term & Mesh 1 & Mesh 2 & $|\Delta|$ \\
+\midrule
+$t_1$ (+) & $6.683982$ & $6.683953$ & $2.8\times 10^{-5}$ & $t_7$ (+)  & $1.890783$ & $1.890775$ & $8.0\times 10^{-6}$ \\
+$t_2$ (+) & $4.109847$ & $4.109857$ & $1.1\times 10^{-5}$ & $t_8$ ($-$)  & $0.149001$ & $0.149001$ & $5.8\times 10^{-8}$ \\
+$t_3$ ($-$) & $1.131623$ & $1.131623$ & $0.0\times 10^{0}$  & $t_9$ ($-$)  & $2.006908$ & $2.006898$ & $9.7\times 10^{-6}$ \\
+$t_4$ ($-$) & $9.541467$ & $9.541367$ & $1.0\times 10^{-4}$ & $t_{10}$ ($-$) & $1.834522$ & $1.834514$ & $7.6\times 10^{-6}$ \\
+$t_5$ ($-$) & $8.293840$ & $8.293740$ & $1.0\times 10^{-4}$ & $t_{11}$ ($-$) & $0.039676$ & $0.039675$ & $3.5\times 10^{-7}$ \\
+$t_6$ (+) & $0.741967$ & $0.741969$ & $1.4\times 10^{-6}$ & $t_{12}$ ($-$) & $0.240437$ & $0.240435$ & $2.2\times 10^{-6}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Summing~\eqref{eq:prop47} from Table~\ref{tab:12terms} yields at $a = 1.750$ a margin of $+0.23837$ ($+64.5\%$ over Li--Liu's $+0.14488$), at $a = 1.739$ a margin of $+0.03217$, and at $a = 1.738$ a strictly positive margin of $+0.01334$ (more than $130\times$ larger than the worst inter-mesh discrepancy $1.0\times 10^{-4}$), giving $\pi_{1,1.738}(x) > 0.0033\, Cx/\log^2 x$ subject to Remark~\ref{rem:rigor}.
+
+\begin{remark}[Status of the certificate]\label{rem:rigor}
+Two points separate this from a fully rigorous proof.
+\begin{enumerate}
+  \item The twelve integrals were evaluated in double precision on two meshes. The agreement between the meshes ($10^{-4}$, against a margin of $0.01334$) is strong evidence, but it is not interval arithmetic; a validated-numerics certificate is still to be written.
+  \item The lower bounds for $H(s)$ were transcribed from Wu's Table~2~\cite{Wu2004}, and the applicability conditions of Wu's Section~8 were matched term by term. In this revision we did not re-check the transcription line by line against the published text.
+\end{enumerate}
+The algebraic steps (Theorem~\ref{thm:lean_core} and the combinatorial inequality of Li--Liu's Proposition~4.7) are Lean-verified and are not affected.
+\end{remark}
+
+\begin{proof}[Proof of the band gap~\eqref{eq:dichotomy}]
+For each prime $p$ counted by $\pi_{1,1.738}(x)$, either $p+2$ is prime---in which case $r(p+2) = 0$---or $p+2 = rq$ with primes $r < q$ and $r \le q^{0.738}$. The latter gives $r^{1/0.738} \le q$, hence $r^{1.738/0.738} = r \cdot r^{1/0.738} \le r q = p+2$, and so $r \le (p+2)^{0.738/1.738} = (p+2)^{0.424626}$. Substituting into the Lean-verified inequality~\eqref{eq:band_gap_alg} gives
+\[
+  r(p+2) > \frac{10}{3}\frac{(p+2)^3}{r} \ge \frac{10}{3}\,(p+2)^{3 - 0.424626} = \frac{10}{3}\,(p+2)^{2.575374}. \qedhere
+\]
+\end{proof}
+
+\begin{remark}[Parity barrier in band-gap form]
+As $a \to 1^+$, the forbidden band $(0, \frac{10}{3}(p+2)^{2+1/a})$ widens toward $(0, \frac{10}{3}(p+2)^3)$, pushing all surviving composites toward the cubic ceiling while twin primes remain isolated at $0$. Yet every weighted linear/double sieve only guarantees positivity of the combined count of the ground state ($r(p+2) = 0$) and the excited band ($r(p+2) > \frac{10}{3}(p+2)^{2+1/a}$); separating the two remains the classical parity barrier.
+\end{remark}
+
+\begin{thebibliography}{9}
+\bibitem{CIO2024} W.~Craig, J.-W.~van Ittersum, and K.~Ono, \emph{Integer partitions detect the primes}, Proc.\ Natl.\ Acad.\ Sci.\ USA \textbf{121} (2024), e2409417121.
+\bibitem{Wu2004} J.~Wu, \emph{Chen's double sieve, Goldbach's conjecture and the twin prime problem}, Acta Arith.\ \textbf{114} (2004), no.~3, 215--273.
+\bibitem{Wu2008} J.~Wu, \emph{Chen's double sieve, Goldbach's conjecture and the twin prime problem, II}, Acta Arith.\ \textbf{131} (2008), no.~4, 367--387.
+\bibitem{IJT2014} \"O.~Imamo\={g}lu, J.~Jermann, and \'A.~T\'oth, \emph{Estimates on the zeros of $E_2$}, Abh.\ Math.\ Semin.\ Univ.\ Hambg.\ \textbf{84} (2014), 123--138.
+\bibitem{vIR2024} J.-W.~van Ittersum and B.~Ringeling, \emph{Critical points of modular forms}, Int.\ J.\ Number Theory \textbf{20} (2024), no.~10, 2695--2728; arXiv:2204.00432.
+\bibitem{Polymath8b} D.~H.~J.~Polymath, \emph{Variants of the Selberg sieve, and bounded intervals containing many primes}, Res.\ Math.\ Sci.\ \textbf{1} (2014), Art.~12.
+\bibitem{BK2014} J.~Bourgain and A.~Kontorovich, \emph{On Zaremba's conjecture}, Ann.\ of Math.\ (2) \textbf{180} (2014), 137--196.
+\bibitem{BD2017} J.~Bourgain and S.~Dyatlov, \emph{Fourier dimension and spectral gaps for hyperbolic surfaces}, Geom.\ Funct.\ Anal.\ \textbf{27} (2017), 744--771.
+\bibitem{LiLiu2026} J.~Li and J.~Liu, \emph{Theorem $(1 + 1.9)$ on the Goldbach conjecture}, arXiv:2606.05224 (2026).
+\bibitem{Arzeno2026P2} L.~Arzeno, \emph{Quasimodular Floor and Hyperbolic Zero Rigidity for a Prime-Detecting $q$-Series}, Zenodo (2026), \texttt{doi:10.5281/zenodo.24697952}.
+\bibitem{Arzeno2026P5} L.~Arzeno, \emph{Universal Polynomial Floor and Prime/Prime-Square Trichotomy for the Craig--van Ittersum--Ono Quasimodular Family}, Zenodo (2026), \texttt{doi:10.5281/zenodo.24697909}.
+\end{thebibliography}
+
+\end{document}
